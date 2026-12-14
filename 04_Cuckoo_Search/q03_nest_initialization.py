@@ -1,19 +1,23 @@
-"""nest_initialization - implementation matching the submitted exam pseudocode."""
+"""Nest Initialization: standalone implementation following the submitted pseudocode."""
 import random
-from bio_optimization import cuckoo_search, universal_fitness
-
-TITLE = "Nest_initialization"
 random.seed(42)
+TITLE = "Nest Initialization"
+
+def universal_fitness(max_terms, min_terms, violations=0):
+    return (1 + max_terms) / (1 + min_terms + 1000 * violations)
 
 def fit(value):
-    values = value if isinstance(value, (list, tuple)) else [value]
-    minimize_terms = sum((float(v) - 0.5) ** 2 for v in values)
-    return universal_fitness(maximize_terms=1.0, minimize_terms=minimize_terms)
+    values = value if isinstance(value, list) else [value]
+    error = sum((float(x) - 0.8) ** 2 for x in values)
+    return universal_fitness(max(values), error)
 
-best, score = cuckoo_search(25, 0.25, 50, fit, dimensions=2, low=-10, high=10)
-
-print(TITLE)
-print("-" * len(TITLE))
-print("Best solution:", best)
-print("Fitness:", round(score, 6))
+n, pa, iters = 25, .25, 50
+nests=[[random.uniform(-10,10)] for _ in range(n)]; best=max(nests,key=fit)[:]
+for _ in range(iters):
+    i,j=random.randrange(n),random.randrange(n); step=random.gauss(0,1)/max(abs(random.gauss(0,1)),1e-9); new=[nests[i][0]+step]
+    if fit(new)>fit(nests[j]): nests[j]=new
+    nests.sort(key=fit,reverse=True)
+    for k in range(n-int(pa*n),n): nests[k]=[random.uniform(-10,10)]
+    if fit(nests[0])>fit(best): best=nests[0][:]
+print(TITLE, "\\nBest:", best, "\\nFitness:", fit(best))
 
