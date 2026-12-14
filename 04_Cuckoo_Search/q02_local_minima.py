@@ -1,48 +1,19 @@
-# BIS Lab implementation: Escaping Local Minima
-import numpy as np
+"""local_minima - implementation matching the submitted exam pseudocode."""
 import random
+from bio_optimization import cuckoo_search, universal_fitness
 
-NUM_NESTS = 25
-MAX_ITER = 100
-PA = 0.25
-LOW = -10
-HIGH = 10
-DIM = 2
+TITLE = "Local_minima"
 random.seed(42)
-np.random.seed(42)
 
-def objective(x):
-    if DIM == 1:
-        return x[0]**2 + 4*x[0] + 5
-    return np.sum(x**2) + 10
+def fit(value):
+    values = value if isinstance(value, (list, tuple)) else [value]
+    minimize_terms = sum((float(v) - 0.5) ** 2 for v in values)
+    return universal_fitness(maximize_terms=1.0, minimize_terms=minimize_terms)
 
-nests=np.random.uniform(LOW,HIGH,(NUM_NESTS,DIM))
-fitness=np.array([objective(nest) for nest in nests])
-best_index=np.argmin(fitness)
-best_nest=nests[best_index].copy()
-best_fitness=fitness[best_index]
+best, score = cuckoo_search(25, 0.25, 50, fit, dimensions=2, low=-10, high=10)
 
-for iteration in range(MAX_ITER):
-    for i in range(NUM_NESTS):
-        step=np.random.standard_cauchy(DIM)*0.01
-        new_nest=nests[i]+step*(nests[i]-best_nest)
-        new_nest=np.clip(new_nest,LOW,HIGH)
-        new_fitness=objective(new_nest)
-        j=random.randrange(NUM_NESTS)
-        if new_fitness<fitness[j]:
-            nests[j]=new_nest
-            fitness[j]=new_fitness
-    number_abandoned=int(PA*NUM_NESTS)
-    worst_indices=np.argsort(fitness)[-number_abandoned:]
-    for index in worst_indices:
-        nests[index]=np.random.uniform(LOW,HIGH,DIM)
-        fitness[index]=objective(nests[index])
-    best_index=np.argmin(fitness)
-    if fitness[best_index]<best_fitness:
-        best_nest=nests[best_index].copy()
-        best_fitness=fitness[best_index]
+print(TITLE)
+print("-" * len(TITLE))
+print("Best solution:", best)
+print("Fitness:", round(score, 6))
 
-print("Escaping Local Minima")
-print("------------------------------")
-print("Best nest:",np.round(best_nest,4))
-print("Minimum fitness:",round(float(best_fitness),6))

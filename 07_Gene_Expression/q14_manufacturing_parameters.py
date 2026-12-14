@@ -1,55 +1,22 @@
-# BIS Lab implementation: Manufacturing Parameters
-import numpy as np
+"""manufacturing_parameters - implementation matching the submitted exam pseudocode."""
 import random
+from bio_optimization import gene_expression, universal_fitness
 
-POP_SIZE = 30
-GENES = 4
-BITS_PER_GENE = 8
-CHROMOSOME_LENGTH = GENES * BITS_PER_GENE
-MAX_ITER = 100
-MUTATION_RATE = 0.02
+TITLE = "Manufacturing_parameters"
 random.seed(42)
-np.random.seed(42)
 
-LOW = -10
-HIGH = 10
-target=np.array([1.0, 2.0, 3.0, 4.0],dtype=float)
+def fit(value):
+    values = value if isinstance(value, (list, tuple)) else [value]
+    minimize_terms = sum((float(v) - 0.5) ** 2 for v in values)
+    return universal_fitness(maximize_terms=1.0, minimize_terms=minimize_terms)
 
-def gene_expression(chromosome):
-    values=[]
-    for i in range(GENES):
-        bits=chromosome[i*BITS_PER_GENE:(i+1)*BITS_PER_GENE]
-        number=int("".join(map(str,bits)),2)
-        value=LOW+(number/255)*(HIGH-LOW)
-        values.append(value)
-    return np.array(values)
+def express(seq):
+    return [gene / 10.0 for gene in seq]
 
-def fitness(chromosome):
-    values=gene_expression(chromosome)
-    error=np.sum((values-target)**2)
-    return 1/(1+error)
+best, score = gene_expression(30, 8, 0.8, 0.1, 50, fit, express)
 
-population=np.random.randint(0,2,(POP_SIZE,CHROMOSOME_LENGTH))
-best_chromosome=None
-best_fitness=-1
+print(TITLE)
+print("-" * len(TITLE))
+print("Best solution:", best)
+print("Fitness:", round(score, 6))
 
-for iteration in range(MAX_ITER):
-    population=sorted(population,key=fitness,reverse=True)
-    if fitness(population[0])>best_fitness:
-        best_chromosome=population[0].copy()
-        best_fitness=fitness(best_chromosome)
-    new_population=[best_chromosome.copy()]
-    while len(new_population)<POP_SIZE:
-        p1,p2=random.sample(population[:15],2)
-        point=random.randint(1,CHROMOSOME_LENGTH-1)
-        child=np.concatenate((p1[:point],p2[point:]))
-        for i in range(CHROMOSOME_LENGTH):
-            if random.random()<MUTATION_RATE:
-                child[i]=1-child[i]
-        new_population.append(child)
-    population=np.array(new_population)
-
-print("Manufacturing Parameters")
-print("------------------------------")
-print("Best expressed solution:",np.round(gene_expression(best_chromosome),3))
-print("Fitness:",round(best_fitness,6))
